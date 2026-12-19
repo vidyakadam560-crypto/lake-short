@@ -1,0 +1,465 @@
+name: make
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "What to run"
+        type: choice
+        default: both
+        options:
+          - both
+          - doctor
+          - voice
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  doctor:
+    if: ${{ inputs.stage == 'both' || inputs.stage == 'doctor' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Machine info
+        run: |
+          mkdir -p /tmp/res
+          {
+            echo "uname: $(uname -sr)"
+            echo "cpus: $(nproc)"
+            echo "memory: $(free -h | awk '/Mem:/ {print $2}')"
+            echo "node: $(node -v)  npm: $(npm -v)"
+            echo "ffmpeg: $(ffmpeg -version | head -1)"
+            echo "disk free: $(df -h / | awk 'NR==2 {print $4}')"
+            echo "gpu: $(lspci 2>/dev/null | grep -i -E 'vga|3d' || echo none)"
+          } | tee /tmp/res/info.txt
+
+      - name: Install libraries Chrome needs
+        run: |
+          sudo apt-get update -y
+          for p in libnss3 libdbus-1-3 libatk1.0-0t64 libatk-bridge2.0-0t64 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2t64 libpango-1.0-0 libcairo2; do
+            sudo apt-get install -y "$p" || echo "SKIPPED $p"
+          done
+
+      - name: Create test project and install packages
+        run: |
+          mkdir -p /tmp/doc/src && cd /tmp/doc
+          cat > pick.mjs <<'EOF'
+          import { execSync } from 'node:child_process';
+          import { writeFileSync } from 'node:fs';
+          const cutoff = Date.now() - 14 * 864e5;
+          const cmp = (a, b) => {
+            const A = a.split('.').map(Number), B = b.split('.').map(Number);
+            for (let i = 0; i < 3; i++) if (A[i] !== B[i]) return A[i] - B[i];
+            return 0;
+          };
+          function pick(pkg, major) {
+            const t = JSON.parse(execSync('npm view ' + pkg + ' time --json', { maxBuffer: 1 << 27 }).toString());
+            const ok = Object.keys(t).filter((v) =>
+              /^\d+\.\d+\.\d+$/.test(v) &&
+              new Date(t[v]).getTime() <= cutoff &&
+              (major == null || v.split('.')[0] === String(major)));
+            ok.sort(cmp);
+            if (!ok.length) throw new Error('no version found for ' + pkg);
+            return ok[ok.length - 1];
+          }
+          const rem = pick('remotion');
+          const react = pick('react', 19);
+          const deps = {
+            remotion: rem,
+            '@remotion/cli': rem,
+            '@remotion/three': rem,
+            react,
+            'react-dom': react,
+            three: pick('three'),
+            '@react-three/fiber': pick('@react-three/fiber', 9),
+          };
+          writeFileSync('package.json', JSON.stringify({ name: 'doctor', private: true, dependencies: deps }, null, 2));
+          console.log(JSON.stringify(deps, null, 2));
+          EOF
+          cat > src/index.ts <<'EOF'
+          import { registerRoot } from 'remotion';
+          import { Root } from './Root';
+          registerRoot(Root);
+          EOF
+          cat > src/Root.tsx <<'EOF'
+          import React from 'react';
+          import { Composition } from 'remotion';
+          import { Doctor } from './Doctor';
+          export const Root: React.FC = () => (
+            <Composition id="Doctor" component={Doctor} durationInFrames={60} fps={30} width={1080} height={1920} />
+          );
+          EOF
+          cat > src/Doctor.tsx <<'EOF'
+          import React, { useEffect, useMemo } from 'react';
+          import { AbsoluteFill, useCurrentFrame } from 'remotion';
+          import { ThreeCanvas } from '@remotion/three';
+          import { useThree } from '@react-three/fiber';
+          import * as THREE from 'three';
+
+          function drawCharacter(): HTMLCanvasElement {
+            const c = document.createElement('canvas');
+            c.width = 600;
+            c.height = 1000;
+            const g = c.getContext('2d')!;
+            const ink = '#241726';
+            g.lineJoin = 'round';
+            g.lineCap = 'round';
+            g.strokeStyle = ink;
+            g.lineWidth = 15;
+            // legs
+            g.beginPath();
+            g.moveTo(265, 600); g.lineTo(250, 975);
+            g.moveTo(335, 600); g.lineTo(350, 975);
+            g.stroke();
+            // feet
+            g.fillStyle = ink;
+            g.beginPath(); g.ellipse(235, 972, 32, 12, 0, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.ellipse(365, 972, 32, 12, 0, 0, Math.PI * 2); g.fill();
+            // arms
+            g.beginPath();
+            g.moveTo(225, 340); g.lineTo(165, 540);
+            g.moveTo(375, 340); g.lineTo(435, 540);
+            g.stroke();
+            g.beginPath(); g.arc(165, 548, 9, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(435, 548, 9, 0, Math.PI * 2); g.fill();
+            // torso
+            g.fillStyle = '#e8743b';
+            g.lineWidth = 12;
+            g.beginPath();
+            g.moveTo(225, 330); g.quadraticCurveTo(300, 305, 375, 330);
+            g.lineTo(385, 600); g.lineTo(215, 600); g.closePath();
+            g.fill(); g.stroke();
+            // head (bean)
+            g.fillStyle = '#f2c9a0';
+            g.beginPath();
+            g.moveTo(300, 22);
+            g.bezierCurveTo(385, 22, 430, 105, 420, 185);
+            g.bezierCurveTo(412, 262, 355, 300, 300, 300);
+            g.bezierCurveTo(245, 300, 188, 262, 180, 185);
+            g.bezierCurveTo(170, 105, 215, 22, 300, 22);
+            g.closePath();
+            g.fill(); g.stroke();
+            // hard hat
+            g.fillStyle = '#f5d33b';
+            g.beginPath();
+            g.moveTo(190, 110); g.bezierCurveTo(190, 20, 410, 20, 410, 110);
+            g.closePath(); g.fill(); g.stroke();
+            g.beginPath(); g.moveTo(175, 112); g.lineTo(425, 112); g.stroke();
+            // eyes and mouth
+            g.fillStyle = ink;
+            g.beginPath(); g.ellipse(268, 190, 9, 15, 0, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.ellipse(332, 190, 9, 15, 0, 0, Math.PI * 2); g.fill();
+            g.lineWidth = 7;
+            g.beginPath(); g.arc(300, 232, 16, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+            return c;
+          }
+
+          const Probe: React.FC = () => {
+            const { gl } = useThree();
+            useEffect(() => {
+              const out: Record<string, unknown> = {};
+              try {
+                const ctx = gl.getContext() as WebGL2RenderingContext;
+                out.webgl2 = typeof WebGL2RenderingContext !== 'undefined' && ctx instanceof WebGL2RenderingContext;
+                const dbg = ctx.getExtension('WEBGL_debug_renderer_info');
+                out.renderer = dbg ? ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER);
+                out.version = ctx.getParameter(ctx.VERSION);
+                out.maxSamples = ctx.getParameter(ctx.MAX_SAMPLES);
+                out.maxTextureSize = ctx.getParameter(ctx.MAX_TEXTURE_SIZE);
+                for (const e of ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'EXT_float_blend']) {
+                  out['ext_' + e] = !!ctx.getExtension(e);
+                }
+              } catch (e) {
+                out.contextError = String(e);
+              }
+              try {
+                // can we render values above 1.0 (HDR) into a half-float target? (needed for bloom)
+                const ctx = gl.getContext() as WebGL2RenderingContext;
+                const rt = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 });
+                const sc = new THREE.Scene();
+                const m = new THREE.Mesh(
+                  new THREE.PlaneGeometry(2, 2),
+                  new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 3), toneMapped: false }),
+                );
+                sc.add(m);
+                const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+                cam.position.z = 1;
+                const prev = gl.getRenderTarget();
+                gl.setRenderTarget(rt);
+                gl.render(sc, cam);
+                const buf = new Uint16Array(4);
+                gl.readRenderTargetPixels(rt, 32, 32, 1, 1, buf);
+                out.hdrPixel = THREE.DataUtils.fromHalfFloat(buf[0]);
+                gl.setRenderTarget(prev);
+                rt.dispose();
+                // depth texture + MSAA (needed for the ink pass)
+                const rt2 = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 });
+                rt2.depthTexture = new THREE.DepthTexture(64, 64);
+                gl.setRenderTarget(rt2);
+                gl.render(sc, cam);
+                gl.setRenderTarget(prev);
+                rt2.dispose();
+                out.msaaDepthGlError = ctx.getError();
+              } catch (e) {
+                out.hdrError = String(e);
+              }
+              console.log('DOCTOR:' + JSON.stringify(out));
+            }, [gl]);
+            return null;
+          };
+
+          const Scene: React.FC = () => {
+            const frame = useCurrentFrame();
+            const tex = useMemo(() => {
+              const t = new THREE.CanvasTexture(drawCharacter());
+              t.colorSpace = THREE.SRGBColorSpace;
+              return t;
+            }, []);
+            return (
+              <>
+                <color attach="background" args={['#b8d0ec']} />
+                <fog attach="fog" args={['#b8d0ec', 25, 300]} />
+                <ambientLight intensity={0.9} color="#cfe0ff" />
+                <directionalLight position={[20, 30, 15]} intensity={2.4} />
+                <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                  <planeGeometry args={[600, 600]} />
+                  <meshStandardMaterial color="#3a8fd0" roughness={0.55} />
+                </mesh>
+                <mesh position={[0, 0.4, -60]}>
+                  <boxGeometry args={[300, 0.8, 30]} />
+                  <meshStandardMaterial color="#6f9a4a" />
+                </mesh>
+                <group position={[-6, 0, -16]}>
+                  <mesh position={[0, 0.4, 0]}>
+                    <boxGeometry args={[6, 0.8, 6]} />
+                    <meshStandardMaterial color="#8a8d93" />
+                  </mesh>
+                  <mesh position={[0, 5, 0]} rotation={[0, frame * 0.01, 0]}>
+                    <boxGeometry args={[0.8, 9, 0.8]} />
+                    <meshStandardMaterial color="#c8402f" />
+                  </mesh>
+                </group>
+                <mesh position={[0, 0.85, 0]}>
+                  <planeGeometry args={[1.02, 1.7]} />
+                  <meshBasicMaterial map={tex} transparent alphaTest={0.05} toneMapped={false} />
+                </mesh>
+                <Probe />
+              </>
+            );
+          };
+
+          export const Doctor: React.FC = () => (
+            <AbsoluteFill style={{ backgroundColor: '#b8d0ec' }}>
+              <ThreeCanvas width={1080} height={1920} camera={{ position: [0, 2.2, 7.5], fov: 42, rotation: [-0.1, 0, 0] }}>
+                <Scene />
+              </ThreeCanvas>
+            </AbsoluteFill>
+          );
+          EOF
+          node pick.mjs | tee /tmp/res/versions-wanted.txt
+          npm install --no-audit --no-fund 2>&1 | tail -15
+          npx remotion versions 2>&1 | tee /tmp/res/versions-installed.txt || true
+
+      - name: Download Remotion's browser
+        run: |
+          cd /tmp/doc
+          npx remotion browser ensure 2>&1 | tail -10 || echo "browser ensure command not available; the first render will download it"
+
+      - name: Render tests
+        continue-on-error: true
+        run: |
+          set +e
+          cd /tmp/doc && mkdir -p out
+          ms() { echo $(( $(date +%s%N) / 1000000 )); }
+          run() {
+            local name="$1"; shift
+            local s; s=$(ms)
+            "$@" > "/tmp/res/$name.log" 2>&1
+            local rc=$?
+            local e; e=$(ms)
+            echo "$name exit=$rc ms=$((e-s))" | tee -a /tmp/res/timings.txt
+            return $rc
+          }
+          run stillA npx remotion still src/index.ts Doctor out/doctor-1080.png --frame=0 --log=verbose --gl=swangle
+          A=$?
+          run stillB npx remotion still src/index.ts Doctor out/doctor-noflag.png --frame=0 --log=verbose
+          B=$?
+          GL=""
+          if [ $A -eq 0 ]; then GL="--gl=swangle"; fi
+          echo "A=$A B=$B GL=$GL" | tee /tmp/res/glchoice.txt
+          run still2k npx remotion still src/index.ts Doctor out/doctor-2k.png --frame=0 --scale=1.3333 --log=verbose $GL
+          run bench12 npx remotion render src/index.ts Doctor out/bench12.mp4 --frames=0-11 --codec=h264 --log=verbose $GL
+          run bench36 npx remotion render src/index.ts Doctor out/bench36.mp4 --frames=0-35 --codec=h264 --log=verbose $GL
+          for f in out/doctor-2k.png out/bench36.mp4; do
+            [ -f "$f" ] && echo "$f $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames -of csv=p=0 "$f")" | tee -a /tmp/res/dims.txt
+          done
+          exit 0
+
+      - name: Build report and publish previews
+        if: always()
+        run: |
+          cd /tmp/doc
+          mkdir -p pub
+          cp out/*.png pub/ 2>/dev/null || true
+          python3 - <<'EOF'
+          import json, os, re, subprocess
+          res = '/tmp/res'
+          def rd(n):
+              p = os.path.join(res, n)
+              return open(p).read().strip() if os.path.exists(p) else '(missing)'
+          probe = None
+          for n in ('stillA.log', 'stillB.log', 'still2k.log'):
+              p = os.path.join(res, n)
+              if os.path.exists(p):
+                  m = re.search(r'DOCTOR:(\{.*\})', open(p, errors='replace').read())
+                  if m:
+                      probe = json.loads(m.group(1)); break
+          t = {}
+          for line in rd('timings.txt').splitlines():
+              m = re.match(r'(\w+) exit=(\d+) ms=(\d+)', line)
+              if m: t[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+          L = []
+          L.append('# Doctor report\n')
+          L.append('## Machine\n```\n' + rd('info.txt') + '\n```')
+          L.append('## Versions installed\n```\n' + rd('versions-installed.txt')[:1500] + '\n```')
+          L.append('## 3D renderer probe\n')
+          if probe:
+              L.append('```\n' + json.dumps(probe, indent=1) + '\n```')
+              ok = probe.get('webgl2') and probe.get('hdrPixel', 0) > 1.5
+              L.append('**HDR / WebGL2 check: ' + ('PASS' if ok else 'FAIL') + '**\n')
+          else:
+              L.append('NO PROBE LINE FOUND (the 3D page may not have loaded)\n')
+          L.append('## Render results\n```\n' + rd('timings.txt') + '\n' + rd('glchoice.txt') + '\n' + rd('dims.txt') + '\n```')
+          if 'bench12' in t and 'bench36' in t and t['bench12'][0] == 0 and t['bench36'][0] == 0:
+              spf = (t['bench36'][1] - t['bench12'][1]) / 24000.0
+              L.append('**Speed on this trivial scene at 1080x1920: about %.2f seconds per frame**\n' % spf)
+          fails = [n for n, (rc, ms) in t.items() if rc != 0]
+          for n in fails:
+              log = open(os.path.join(res, n + '.log'), errors='replace').read().splitlines()[-40:]
+              L.append('### FAILED: ' + n + ' (last 40 lines)\n```\n' + '\n'.join(log) + '\n```')
+          L.append('## Test stills\n')
+          for f in ('doctor-1080.png', 'doctor-noflag.png', 'doctor-2k.png'):
+              if os.path.exists('pub/' + f):
+                  L.append('**' + f + '**\n\n![' + f + '](' + f + ')\n')
+          open('pub/README.md', 'w').write('\n'.join(L))
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(L))
+          EOF
+          cd pub
+          git init -q -b previews-doctor
+          git config user.name "make-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git commit -qm "doctor previews"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" previews-doctor
+          echo "Open: https://github.com/${{ github.repository }}/tree/previews-doctor" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verdict
+        run: |
+          cat /tmp/res/glchoice.txt || true
+          grep -q 'A=0\|B=0' /tmp/res/glchoice.txt
+
+  voice:
+    if: ${{ inputs.stage == 'both' || inputs.stage == 'voice' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Piper
+        run: pip install piper-tts
+
+      - name: Write the narration text
+        run: |
+          mkdir -p /tmp/v/out /tmp/v/voices
+          cd /tmp/v
+          cat > script.txt <<'EOF'
+          Imagine watching an entire lake disappear, because a drill hit the wrong spot.
+          And this actually happened.
+          November twentieth, nineteen eighty. Louisiana, USA.
+          Lake Peigneur looked peaceful. Boats drifted across its shallow water, trees lined its shores, and a crew was drilling for oil.
+          But something was terribly wrong beneath the water.
+          Deep underground was a working salt mine.
+          And the drill punched straight into it.
+          Suddenly, the rig began to tilt.
+          Water started rushing underground.
+          Then the lake began to spin.
+          A giant whirlpool formed, pulling in barges, a tugboat, trees, and even the drilling rig itself.
+          The lake was literally draining into the Earth.
+          And the strangest part?
+          The nearby canal actually reversed direction, and water poured back toward the lake in a towering waterfall.
+          Luckily, the miners and drilling workers escaped.
+          Unluckily, their entire workplace was disappearing beneath them.
+          Think of a bathtub with its plug pulled.
+          Water rushes through the opening, creating a powerful current.
+          Now imagine that bathtub is an entire lake, and the drain leads into an underground salt mine.
+          Within hours, the lake was gone.
+          Over the next two days, water flowed back in, and the lake refilled.
+          But it was never the same.
+          It had been ten feet deep and fresh. Now it was salty, and far deeper.
+          The lake didn't need a drought to disappear.
+          It just needed one drill hole in the wrong place.
+          EOF
+          wc -w script.txt | tee out/wordcount.txt
+
+      - name: Download two commercially safe voices
+        run: |
+          cd /tmp/v/voices
+          for v in en_US-ljspeech-medium en_US-norman-medium; do
+            python -m piper.download_voices "$v" || echo "download_voices failed for $v"
+            if [ ! -f "$v.onnx" ]; then
+              n="${v#en_US-}"; n="${n%-medium}"
+              base="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/$n/medium/$v"
+              curl -fsSL -o "$v.onnx" "$base.onnx" && curl -fsSL -o "$v.onnx.json" "$base.onnx.json"
+            fi
+          done
+          ls -la
+
+      - name: Speak the script at different speeds
+        run: |
+          cd /tmp/v
+          : > out/results.txt
+          for v in en_US-ljspeech-medium en_US-norman-medium; do
+            for ls in 1.0 0.85 0.75; do
+              f="out/${v#en_US-}-speed$ls"
+              python -m piper -m "voices/$v.onnx" -f "$f.wav" --length-scale "$ls" < script.txt || { echo "$v $ls FAILED" >> out/results.txt; continue; }
+              d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f.wav")
+              ffmpeg -v error -y -i "$f.wav" -b:a 96k "$f.mp3"
+              echo "$v length_scale=$ls duration_s=$d" | tee -a out/results.txt
+            done
+          done
+
+      - name: Publish voice samples
+        if: always()
+        run: |
+          cd /tmp/v
+          mkdir -p pub && cp out/*.mp3 out/results.txt out/wordcount.txt pub/ 2>/dev/null || true
+          {
+            echo "# Voice probe"
+            echo
+            echo '```'
+            cat pub/wordcount.txt pub/results.txt
+            echo '```'
+            echo
+            echo "Tap a file below, then Download, to listen:"
+            echo
+            for f in pub/*.mp3; do b=$(basename "$f"); echo "- [$b]($b)"; done
+            echo
+            echo "Voices: en_US-ljspeech-medium (public domain recordings) and en_US-norman-medium (public domain recordings), per the Piper commercial-use list."
+          } > pub/README.md
+          cp pub/README.md "$GITHUB_STEP_SUMMARY"
+          cd pub
+          git init -q -b previews-voice
+          git config user.name "make-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git commit -qm "voice previews"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" previews-voice
+          echo "Open: https://github.com/${{ github.repository }}/tree/previews-voice" >> "$GITHUB_STEP_SUMMARY"
