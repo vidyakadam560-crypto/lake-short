@@ -1,0 +1,171 @@
+name: lake
+# Free GitHub-hosted runners only. Keep the repository PUBLIC (that is what makes standard runners free).
+# The project lives in lake-short.zip at the repo root; every job unpacks it, so updating the zip updates the code.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "check = cheap tests | audio = voice+music+mix | stills = test pictures | preview = small full video | final = 1440x2560"
+        type: choice
+        default: check
+        options: [check, audio, stills, preview, final]
+      frames:
+        description: "stills: comma-separated frame numbers (blank = a default spread)"
+        type: string
+        default: ""
+      chunks:
+        description: "final: how many parallel slices"
+        type: string
+        default: "8"
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  APP: /tmp/app/lake-short
+
+jobs:
+  check:
+    if: ${{ inputs.stage == 'check' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install packages
+        working-directory: /tmp/app/lake-short
+        run: bash ci/install.sh
+      - name: Checks
+        working-directory: /tmp/app/lake-short
+        run: bash ci/check.sh
+
+  audio:
+    if: ${{ inputs.stage == 'audio' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Voice, music, SFX, mix
+        working-directory: /tmp/app/lake-short
+        run: bash ci/audio.sh
+
+  stills:
+    if: ${{ inputs.stage == 'stills' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install packages
+        working-directory: /tmp/app/lake-short
+        run: bash ci/install.sh
+      - name: Render stills
+        working-directory: /tmp/app/lake-short
+        env:
+          LAKE_FRAMES: ${{ inputs.frames }}
+        run: bash ci/stills.sh
+
+  preview:
+    if: ${{ inputs.stage == 'preview' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install packages
+        working-directory: /tmp/app/lake-short
+        run: bash ci/install.sh
+      - name: Render quarter-size film
+        working-directory: /tmp/app/lake-short
+        run: bash ci/preview.sh
+
+  plan:
+    if: ${{ inputs.stage == 'final' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Plan slices
+        id: p
+        working-directory: /tmp/app/lake-short
+        run: |
+          bash ci/fetch_audio.sh || true
+          node scripts/plan_chunks.mjs "${{ inputs.chunks }}"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install packages
+        working-directory: /tmp/app/lake-short
+        run: bash ci/install.sh
+      - name: Render slice ${{ matrix.i }} (frames ${{ matrix.start }}-${{ matrix.end }})
+        working-directory: /tmp/app/lake-short
+        run: bash ci/render_chunk.sh ${{ matrix.i }} ${{ matrix.start }} ${{ matrix.end }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.i }}
+          path: /tmp/app/lake-short/out/chunk-${{ matrix.i }}.mp4
+          retention-days: 2
+
+  finish:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install TypeScript (for the shot list)
+        working-directory: /tmp/app/lake-short
+        run: npm install --no-audit --no-fund typescript@5.6.3 --no-save
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: /tmp/app/lake-short/chunks
+          merge-multiple: true
+      - name: Join, add audio, QA, publish
+        working-directory: /tmp/app/lake-short
+        run: bash ci/finish.sh
