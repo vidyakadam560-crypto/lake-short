@@ -1,0 +1,63 @@
+# Cue sheet (71.60s, 2148 frames @ 30 fps)
+
+Music sections:
+- hook: 0.00s - 4.52s
+- intro: 4.52s - 14.69s
+- dread: 14.69s - 21.09s
+- chaos: 21.09s - 31.81s
+- twist: 31.81s - 44.33s
+- explain: 44.33s - 54.25s
+- after: 54.25s - 61.66s
+- payoff: 61.66s - 67.78s
+- end: 67.78s - 71.60s
+
+SFX:
+-   0.15s  line  0  whirl      -3 dB  pan +0.0
+-   0.15s  line  0  whoosh     -2 dB  pan +0.0
+-   2.36s  line  0  splash     -6 dB  pan +0.4
+-   4.52s  line  1  ting       -5 dB  pan +0.0
+-   4.52s  line  1  whoosh     -8 dB  pan +0.0
+-   6.19s  line  2  chirp      -14 dB  pan -0.4
+-   9.75s  line  3  chirp      -13 dB  pan +0.5
+-  10.58s  line  3  plop       -14 dB  pan -0.3
+-  12.23s  line  3  clank      -10 dB  pan +0.2
+-  13.34s  line  3  clank      -11 dB  pan +0.2
+-  14.69s  line  4  rumble     -8 dB  pan +0.0
+-  17.29s  line  5  drip       -12 dB  pan -0.5
+-  18.10s  line  5  drip       -13 dB  pan +0.5
+-  18.70s  line  5  drip       -12 dB  pan -0.2
+-  20.15s  line  6  crack      +0 dB  pan +0.0
+-  20.23s  line  6  rumble     -4 dB  pan +0.0
+-  20.38s  line  6  water_rush -9 dB  pan +0.0
+-  21.09s  line  7  creak      -6 dB  pan +0.3
+-  21.99s  line  7  water_rush -8 dB  pan -0.2
+-  22.62s  line  7  thud       -6 dB  pan +0.0
+-  23.09s  line  8  whirl      -5 dB  pan +0.0
+-  23.09s  line  8  whoosh     -9 dB  pan +0.0
+-  26.05s  line  9  splash     -5 dB  pan +0.4
+-  27.00s  line  9  thud       -7 dB  pan -0.3
+-  27.72s  line  9  splash     -5 dB  pan -0.4
+-  28.67s  line  9  creak      -6 dB  pan +0.0
+-  29.59s  line 10  gurgle     -5 dB  pan +0.0
+-  31.81s  line 11  tick       -10 dB  pan +0.0
+-  32.24s  line 11  tick       -12 dB  pan +0.0
+-  33.33s  line 12  waterfall  -7 dB  pan +0.0
+-  38.13s  line 13  breath     -10 dB  pan +0.0
+-  40.90s  line 14  womp       -9 dB  pan +0.0
+-  42.59s  line 14  creak      -5 dB  pan +0.0
+-  43.21s  line 14  splash     -3 dB  pan +0.0
+-  45.34s  line 15  plop       -6 dB  pan +0.0
+-  45.62s  line 15  gurgle     -9 dB  pan +0.0
+-  46.37s  line 16  gurgle     -6 dB  pan +0.0
+-  48.04s  line 16  bubbles    -10 dB  pan +0.0
+-  51.73s  line 17  whoosh     -8 dB  pan +0.0
+-  54.25s  line 18  wind       -12 dB  pan +0.0
+-  55.34s  line 18  drip       -12 dB  pan +0.3
+-  56.37s  line 19  water_rush -14 dB  pan +0.0
+-  59.52s  line 19  bubbles    -12 dB  pan +0.0
+-  60.17s  line 20  chirp      -15 dB  pan +0.4
+-  63.66s  line 21  whoosh     -10 dB  pan +0.0
+-  65.64s  line 22  wind       -14 dB  pan +0.0
+-  66.69s  line 22  tick       -12 dB  pan +0.0
+-  69.10s  line 23  gurgle     -10 dB  pan +0.0
+-  70.19s  line 23  plop       -6 dB  pan +0.0
