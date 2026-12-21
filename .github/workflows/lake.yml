@@ -57,6 +57,10 @@ jobs:
         run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Voice, music, SFX, mix
         working-directory: /tmp/app/lake-short
         run: bash ci/audio.sh
