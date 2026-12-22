@@ -108,6 +108,13 @@ jobs:
       - name: Render quarter-size film
         working-directory: /tmp/app/lake-short
         run: bash ci/preview.sh
+      - name: Upload preview video
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-video
+          path: /tmp/app/lake-short/out/preview.mp4
+          if-no-files-found: error
+          retention-days: 2
 
   plan:
     if: ${{ inputs.stage == 'final' }}
@@ -127,7 +134,7 @@ jobs:
         run: |
           bash ci/fetch_audio.sh || true
           node scripts/plan_chunks.mjs "${{ inputs.chunks }}"
-
+      
   render:
     needs: plan
     runs-on: ubuntu-24.04
