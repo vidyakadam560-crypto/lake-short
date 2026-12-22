@@ -1,0 +1,430 @@
+{
+ "fps": 30,
+ "frames": 2148,
+ "seconds": 71.6,
+ "flashFrame": 136,
+ "kicks": [
+  {
+   "f": 5,
+   "amp": 0.5
+  },
+  {
+   "f": 596,
+   "amp": 1
+  },
+  {
+   "f": 673,
+   "amp": 0.5
+  },
+  {
+   "f": 751,
+   "amp": 0.6
+  },
+  {
+   "f": 1281,
+   "amp": 0.7
+  },
+  {
+   "f": 2088,
+   "amp": 0.3
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook-whirlpool",
+   "set": "lake",
+   "light": "day",
+   "f0": 0,
+   "f1": 136,
+   "tau": [
+    5,
+    5.9
+   ],
+   "fade": null
+  },
+  {
+   "id": "wide-calm",
+   "set": "lake",
+   "light": "day",
+   "f0": 136,
+   "f1": 177,
+   "tau": [
+    0.1,
+    0.1
+   ],
+   "fade": {
+    "color": "white",
+    "frames": 8
+   }
+  },
+  {
+   "id": "aerial-low",
+   "set": "lake",
+   "light": "day",
+   "f0": 177,
+   "f1": 268,
+   "tau": [
+    0.1,
+    0.1
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "boats",
+   "set": "lake",
+   "light": "day",
+   "f0": 268,
+   "f1": 342,
+   "tau": [
+    0.1,
+    0.1
+   ],
+   "fade": null
+  },
+  {
+   "id": "rig-crew",
+   "set": "lake",
+   "light": "day",
+   "f0": 342,
+   "f1": 441,
+   "tau": [
+    0.1,
+    0.1
+   ],
+   "fade": null
+  },
+  {
+   "id": "wrong-beneath",
+   "set": "lake",
+   "light": "day",
+   "f0": 441,
+   "f1": 513,
+   "tau": [
+    0.9,
+    0.9
+   ],
+   "fade": null
+  },
+  {
+   "id": "mine-wide",
+   "set": "mine",
+   "light": "mine",
+   "f0": 513,
+   "f1": 579,
+   "tau": [
+    0.6,
+    0.6
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "mine-punch",
+   "set": "mine",
+   "light": "mine",
+   "f0": 579,
+   "f1": 633,
+   "tau": [
+    0.8,
+    1.4
+   ],
+   "fade": null
+  },
+  {
+   "id": "rig-tilts",
+   "set": "lake",
+   "light": "day",
+   "f0": 633,
+   "f1": 662,
+   "tau": [
+    2,
+    3
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "mine-flood",
+   "set": "mine",
+   "light": "mine",
+   "f0": 662,
+   "f1": 693,
+   "tau": [
+    2.4,
+    3.2
+   ],
+   "fade": null
+  },
+  {
+   "id": "spin-topdown",
+   "set": "lake",
+   "light": "day",
+   "f0": 693,
+   "f1": 738,
+   "tau": [
+    3.2,
+    4.5
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "whirl-barges",
+   "set": "lake",
+   "light": "day",
+   "f0": 738,
+   "f1": 810,
+   "tau": [
+    4.2,
+    5
+   ],
+   "fade": null
+  },
+  {
+   "id": "whirl-rig",
+   "set": "lake",
+   "light": "day",
+   "f0": 810,
+   "f1": 888,
+   "tau": [
+    5,
+    6
+   ],
+   "fade": null
+  },
+  {
+   "id": "draining",
+   "set": "lake",
+   "light": "day",
+   "f0": 888,
+   "f1": 954,
+   "tau": [
+    6,
+    7
+   ],
+   "fade": null
+  },
+  {
+   "id": "deadpan",
+   "set": "lake",
+   "light": "day",
+   "f0": 954,
+   "f1": 1000,
+   "tau": [
+    6.95,
+    7
+   ],
+   "fade": null
+  },
+  {
+   "id": "canal-fall",
+   "set": "lake",
+   "light": "day",
+   "f0": 1000,
+   "f1": 1144,
+   "tau": [
+    5.9,
+    6.9
+   ],
+   "fade": null
+  },
+  {
+   "id": "escaped",
+   "set": "lake",
+   "light": "golden",
+   "f0": 1144,
+   "f1": 1227,
+   "tau": [
+    6.2,
+    6.5
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "rig-sinks",
+   "set": "lake",
+   "light": "golden",
+   "f0": 1227,
+   "f1": 1330,
+   "tau": [
+    6.5,
+    7.4
+   ],
+   "fade": null
+  },
+  {
+   "id": "bath-plug",
+   "set": "bath",
+   "light": "bath",
+   "f0": 1330,
+   "f1": 1391,
+   "tau": [
+    0,
+    0
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "bath-spiral",
+   "set": "bath",
+   "light": "bath",
+   "f0": 1391,
+   "f1": 1497,
+   "tau": [
+    0,
+    0
+   ],
+   "fade": null
+  },
+  {
+   "id": "bath-pullback",
+   "set": "bath",
+   "light": "bath",
+   "f0": 1497,
+   "f1": 1558,
+   "tau": [
+    0,
+    0
+   ],
+   "fade": null
+  },
+  {
+   "id": "lake-drain-topdown",
+   "set": "lake",
+   "light": "day",
+   "f0": 1558,
+   "f1": 1628,
+   "tau": [
+    4.6,
+    5.2
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "lake-gone",
+   "set": "lake",
+   "light": "golden",
+   "f0": 1628,
+   "f1": 1691,
+   "tau": [
+    7.6,
+    8
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "refill",
+   "set": "lake",
+   "light": "golden",
+   "f0": 1691,
+   "f1": 1805,
+   "tau": [
+    8,
+    10.5
+   ],
+   "fade": null
+  },
+  {
+   "id": "never-same",
+   "set": "lake",
+   "light": "golden",
+   "f0": 1805,
+   "f1": 1850,
+   "tau": [
+    10.7,
+    10.7
+   ],
+   "fade": null
+  },
+  {
+   "id": "fresh-shallow",
+   "set": "lake",
+   "light": "day",
+   "f0": 1850,
+   "f1": 1904,
+   "tau": [
+    0.2,
+    0.2
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "salty-deep",
+   "set": "lake",
+   "light": "golden",
+   "f0": 1904,
+   "f1": 1969,
+   "tau": [
+    10.8,
+    10.8
+   ],
+   "fade": null
+  },
+  {
+   "id": "no-drought",
+   "set": "lake",
+   "light": "day",
+   "f0": 1969,
+   "f1": 2033,
+   "tau": [
+    10.8,
+    10.8
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "puddle",
+   "set": "lake",
+   "light": "golden",
+   "f0": 2033,
+   "f1": 2069,
+   "tau": [
+    10.9,
+    10.9
+   ],
+   "fade": {
+    "color": "dip",
+    "frames": 10
+   }
+  },
+  {
+   "id": "pullback-end",
+   "set": "lake",
+   "light": "golden",
+   "f0": 2069,
+   "f1": 2148,
+   "tau": [
+    10.9,
+    10.9
+   ],
+   "fade": null
+  }
+ ]
+}
