@@ -92,6 +92,10 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Unpack project
         run: mkdir -p /tmp/app && if [ -f lake-short.zip ]; then unzip -q lake-short.zip -d /tmp/app; else tar xzf lake-short.tar.gz -C /tmp/app; fi
       - uses: actions/setup-node@v4
